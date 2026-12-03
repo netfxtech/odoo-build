@@ -60,4 +60,5 @@ pycryptodome
 # STL uses the standard library. DWG uses local LibreDWG (dwg2dxf), installed by Dockerfile.
 # A remote ODA converter remains optional for drawings needing it.
 ezdxf==1.4.4
-cadquery==2.8.0
+# OCP only (STEP -> GLB). Full cadquery adds ~0.5 GB (casadi, numba, scipy, trame).
+cadquery-ocp==7.9.3.1.1

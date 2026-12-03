@@ -62,37 +62,17 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     && apt-get -qq update \
     && apt-get -qq install -y --no-install-recommends \
     fonts-noto-cjk \
-    libssl-dev \
     node-less \
     npm \
-    python3-num2words \
-    python3-odf \
-    python3-pdfminer \
-    python3-pip \
-    python3-phonenumbers \
-    python3-pyldap \
-    python3-qrcode \
-    python3-renderpm \
-    python3-setuptools \
-    python3-slugify \
-    python3-vobject \
-    python3-watchdog \
-    python3-xlrd \
-    python3-xlwt \
     git-core \
-    htop \
     ffmpeg \
     fonts-liberation2 \
-    nano \
-    ssh \
-    sudo \
     unzip \
-    vim \
     zip \
     xz-utils \
     xmlsec1 \
     postgresql-client \
-    libpq-dev \
+    libpq5 \
     && if [ "$(uname -m)" = "aarch64" ]; then \
         curl -o wkhtmltox.deb -sSL https://github.com/wkhtmltopdf/packaging/releases/download/${WKHTMLTOX_VERSION}/wkhtmltox_${WKHTMLTOX_VERSION}.$(lsb_release -cs)_arm64.deb \
     ; else \
@@ -120,6 +100,8 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     apt-utils dialog \
     apt-transport-https \
     build-essential \
+    libpq-dev \
+    libssl-dev \
     libcairo2-dev \
     libfreetype6-dev \
     libfribidi-dev \
@@ -153,16 +135,10 @@ RUN --mount=type=cache,target=/root/.cache/pip \
     rlpycairo \
     'websocket-client~=0.56' \
     astor \
-    black \
-    pylint-odoo \
-    flake8 \
-    pydevd-odoo \
     psycogreen \
     click-odoo-contrib \
-    git-aggregator \
     inotify \
     python-json-logger \
-    wdb \
     redis \
     && apt-get autopurge -yqq \
     && rm -rf /var/lib/apt/lists/* /tmp/*
@@ -200,7 +176,13 @@ RUN --mount=type=secret,id=gitlab_netrc,target=/root/.netrc,required=true \
 # RUN git clone --depth 1 -b 19.0 https://git.netfxtech.cloud/odoo/enterprise.git /opt/odoo/enterprise
 
 
-RUN rm -rf /opt/odoo/.git /opt/odoo/enterprise/.git /tmp/*
+# Translations are ~1.3 GB. Every database is en_US; keep the .pot templates
+# and the languages listed here. Add a language code before loading it in Odoo.
+ARG KEEP_LANGS="fr es"
+RUN rm -rf /opt/odoo/.git /opt/odoo/enterprise/.git /tmp/* \
+    && keep="$(printf '%s|' ${KEEP_LANGS})" \
+    && find /opt/odoo -path '*/i18n/*.po' -type f -regextype posix-extended \
+        ! -regex ".*/(${keep%|})(_[A-Za-z0-9@]+)?\\.po" -delete
 
 FROM base AS production
 
@@ -226,9 +208,7 @@ ARG APP_GID
 ENV APP_GID=${APP_GID}
 
 RUN addgroup --system --gid ${APP_GID} ${ODOO_USER} \
-    && adduser --system --uid ${APP_UID} --ingroup ${ODOO_USER} --home ${ODOO_BASEPATH} --disabled-login --shell /bin/bash ${ODOO_USER} \
-    && echo ${ODOO_USER} ALL=\(root\) NOPASSWD:ALL > /etc/sudoers.d/${ODOO_USER}\
-    && chmod 0440 /etc/sudoers.d/${ODOO_USER}
+    && adduser --system --uid ${APP_UID} --ingroup ${ODOO_USER} --home ${ODOO_BASEPATH} --disabled-login --shell /bin/bash ${ODOO_USER}
 
 
 ENV ODOO_RC=${ODOO_RC:-/etc/odoo/odoo.conf}
