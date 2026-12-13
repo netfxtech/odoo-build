@@ -3,7 +3,7 @@ phonenumbers
 google_auth
 redis
 simplejson
-xlsxwriter
+xlsxwriter==3.2.9  # Odoo 19 pin; 3.3.x breaks account_reports XLSX export (ColumnInfo)
 xlrd
 
 fastapi==0.121.2
